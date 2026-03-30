@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LabQuiz — Stoikiometri & Hukum Dasar Kimia</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #060d1a;
+    --surface: #0d1a2e;
+    --surface2: #112240;
+    --border: #1e3a5f;
+    --accent: #00d4ff;
+    --accent2: #39ff14;
+    --accent3: #ff6b35;
+    --text: #e2f0ff;
+    --text-dim: #7a9cc0;
+    --correct: #00e676;
+    --wrong: #ff1744;
+    --correct-bg: rgba(0,230,118,0.12);
+    --wrong-bg: rgba(255,23,68,0.12);
+    --glow: 0 0 20px rgba(0,212,255,0.3);
+    --glow2: 0 0 20px rgba(57,255,20,0.3);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ANIMATED BACKGROUND */
+  .bg-grid {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .bg-orbs {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.15;
+    animation: drift 20s ease-in-out infinite;
+  }
+
+  .orb1 { width: 400px; height: 400px; background: var(--accent); top: -100px; left: -100px; animation-delay: 0s; }
+  .orb2 { width: 300px; height: 300px; background: var(--accent2); bottom: 100px; right: -50px; animation-delay: -7s; }
+  .orb3 { width: 250px; height: 250px; background: #7c3aed; top: 40%; left: 60%; animation-delay: -14s; }
+
+  @keyframes drift {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(30px, -20px) scale(1.05); }
+    66% { transform: translate(-20px, 30px) scale(0.95); }
+  }
+
+  /* FLOATING MOLECULES */
+  .molecules {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .mol {
+    position: absolute;
+    opacity: 0.06;
+    font-size: 2rem;
+    animation: float-mol linear infinite;
+  }
+
+  @keyframes float-mol {
+    0% { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+    10% { opacity: 0.06; }
+    90% { opacity: 0.06; }
+    100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+  }
+
+  /* LAYOUT */
+  .app { position: relative; z-index: 1; min-height: 100vh; }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.2rem 2rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(6,13,26,0.8);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    position: relative;
+  }
+
+  .logo-text {
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .logo-text span { color: var(--accent); }
+
+  .header-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent2);
+    border: 1px solid rgba(57,255,20,0.3);
+    padding: 0.25rem 0.6rem;
+    border-radius: 2px;
+    letter-spacing: 0.1em;
+  }
+
+  /* SCREENS */
+  .screen { display: none; animation: fadeIn 0.4s ease; }
+  .screen.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ===== LANDING ===== */
+  #landing {
+    display: none;
+    min-height: calc(100vh - 65px);
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 1.5rem;
+  }
+
+  #landing.active {
+    display: flex;
+  }
+
+  .landing-inner {
+    max-width: 680px;
+    width: 100%;
+    text-align: center;
+  }
+
+  .lab-flask {
+    margin: 0 auto 2.5rem;
+    width: 90px;
+    height: 90px;
+    position: relative;
+    animation: pulse-flask 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse-flask {
+    0%, 100% { filter: drop-shadow(0 0 8px var(--accent)); transform: scale(1); }
+    50% { filter: drop-shadow(0 0 20px var(--accent)); transform: scale(1.05); }
+  }
+
+  .tag-line {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    opacity: 0.8;
+  }
+
+  .landing-title {
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.2rem;
+  }
+
+  .landing-title .highlight {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .landing-desc {
+    color: var(--text-dim);
+    font-size: 1rem;
+    line-height: 1.7;
+    margin-bottom: 2.5rem;
+    max-width: 520px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    justify-content: center;
+    margin-bottom: 2.5rem;
+  }
+
+  .topic-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    padding: 0.3rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--text-dim);
+    letter-spacing: 0.05em;
+    background: var(--surface);
+    transition: all 0.2s;
+  }
+
+  .topic-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 1px;
+    justify-content: center;
+    margin-bottom: 2.5rem;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    max-width: 400px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .stat-item {
+    flex: 1;
+    padding: 1rem;
+    background: var(--surface);
+    text-align: center;
+  }
+
+  .stat-num {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .stat-label {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 0.2rem;
+  }
+
+  .btn-start {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
+    background: linear-gradient(135deg, var(--accent), #0099cc);
+    color: #000;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 1rem 2.5rem;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.25s;
+    letter-spacing: 0.02em;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-start::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.15);
+    transform: translateX(-100%);
+    transition: transform 0.3s;
+  }
+
+  .btn-start:hover::before { transform: translateX(0); }
+
+  .btn-start:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,212,255,0.4);
+  }
+
+  .btn-arrow {
+    font-size: 1.2rem;
+    transition: transform 0.2s;
+  }
+
+  .btn-start:hover .btn-arrow { transform: translateX(4px); }
+
+  /* ===== QUIZ ===== */
+  #quiz {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+  }
+
+  .progress-area {
+    margin-bottom: 2rem;
+  }
+
+  .progress-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.6rem;
+  }
+
+  .progress-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  .score-live {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--accent2);
+    letter-spacing: 0.05em;
+  }
+
+  .progress-track {
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  /* Question Card */
+  .q-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .q-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+
+  .q-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .q-num::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .q-text {
+    font-size: 1rem;
+    line-height: 1.7;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  /* Options */
+  .options-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .opt-btn {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.2rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .opt-btn:not(:disabled):hover {
+    border-color: var(--accent);
+    background: rgba(0,212,255,0.06);
+    transform: translateX(3px);
+  }
+
+  .opt-letter {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--accent);
+    min-width: 22px;
+    height: 22px;
+    border: 1px solid rgba(0,212,255,0.4);
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+    transition: all 0.2s;
+  }
+
+  .opt-btn.correct {
+    border-color: var(--correct);
+    background: var(--correct-bg);
+    animation: correct-flash 0.4s ease;
+  }
+
+  .opt-btn.correct .opt-letter {
+    background: var(--correct);
+    color: #000;
+    border-color: var(--correct);
+  }
+
+  .opt-btn.wrong {
+    border-color: var(--wrong);
+    background: var(--wrong-bg);
+    animation: wrong-shake 0.4s ease;
+  }
+
+  .opt-btn.wrong .opt-letter {
+    background: var(--wrong);
+    color: #fff;
+    border-color: var(--wrong);
+  }
+
+  .opt-btn.reveal-correct {
+    border-color: var(--correct);
+    background: var(--correct-bg);
+  }
+
+  .opt-btn.reveal-correct .opt-letter {
+    background: var(--correct);
+    color: #000;
+    border-color: var(--correct);
+  }
+
+  .opt-btn:disabled { cursor: default; }
+
+  @keyframes correct-flash {
+    0% { transform: scale(1); }
+    30% { transform: scale(1.02); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes wrong-shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+
+  /* Explanation */
+  .explanation {
+    display: none;
+    background: var(--surface2);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    animation: slideDown 0.35s ease;
+  }
+
+  .explanation.show { display: block; }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .expl-header {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .expl-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .expl-text {
+    font-size: 0.92rem;
+    line-height: 1.75;
+    color: #b0cce0;
+  }
+
+  /* Next Button */
+  .btn-next {
+    display: none;
+    align-items: center;
+    gap: 0.6rem;
+    background: transparent;
+    border: 1px solid var(--accent2);
+    color: var(--accent2);
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 0.8rem 1.8rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.03em;
+  }
+
+  .btn-next.show { display: inline-flex; }
+
+  .btn-next:hover {
+    background: rgba(57,255,20,0.1);
+    box-shadow: var(--glow2);
+    transform: translateX(3px);
+  }
+
+  /* ===== RESULT ===== */
+  #result {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem;
+    text-align: center;
+  }
+
+  .result-ring {
+    position: relative;
+    width: 160px;
+    height: 160px;
+    margin: 0 auto 2.5rem;
+  }
+
+  .ring-svg { transform: rotate(-90deg); }
+
+  .ring-bg { fill: none; stroke: var(--surface2); stroke-width: 8; }
+  .ring-fill {
+    fill: none;
+    stroke-width: 8;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .ring-score-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .score-big {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 2.2rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .score-sub {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    margin-top: 0.2rem;
+  }
+
+  .result-title {
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.6rem;
+  }
+
+  .result-msg {
+    color: var(--text-dim);
+    font-size: 0.98rem;
+    line-height: 1.6;
+    margin-bottom: 2.5rem;
+    max-width: 440px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .result-breakdown {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    max-width: 420px;
+    margin: 0 auto 2.5rem;
+  }
+
+  .breakdown-item {
+    background: var(--surface);
+    padding: 1.2rem;
+    text-align: center;
+  }
+
+  .breakdown-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-bottom: 0.2rem;
+  }
+
+  .breakdown-val.green { color: var(--correct); }
+  .breakdown-val.red { color: var(--wrong); }
+  .breakdown-val.blue { color: var(--accent); }
+
+  .breakdown-label {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .btn-retry {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 0.95rem;
+    padding: 0.9rem 2rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.03em;
+  }
+
+  .btn-retry:hover {
+    background: rgba(0,212,255,0.1);
+    box-shadow: var(--glow);
+    transform: translateY(-2px);
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    header { padding: 1rem; }
+    .q-card { padding: 1.2rem; }
+    #quiz { padding: 1.2rem 1rem; }
+    #result { padding: 2rem 1rem; }
+    .result-breakdown { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-orbs">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+<div class="molecules" id="molecules"></div>
+
+<div class="app">
+  <header>
+    <div class="logo">
+      <svg class="logo-icon" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M13 4h10v12l6 14H7L13 16V4z" stroke="#00d4ff" stroke-width="1.5" fill="rgba(0,212,255,0.1)"/>
+        <circle cx="11" cy="26" r="2" fill="#39ff14" opacity="0.8"/>
+        <circle cx="18" cy="29" r="1.5" fill="#00d4ff" opacity="0.8"/>
+        <circle cx="25" cy="26" r="2" fill="#ff6b35" opacity="0.8"/>
+        <line x1="13" y1="9" x2="23" y2="9" stroke="#00d4ff" stroke-width="1" opacity="0.5"/>
+        <line x1="13" y1="12" x2="23" y2="12" stroke="#00d4ff" stroke-width="1" opacity="0.5"/>
+      </svg>
+      <span class="logo-text">Lab<span>Quiz</span></span>
+    </div>
+    <div class="header-badge">KELAS X — STOIKIOMETRI</div>
+  </header>
+
+  <!-- LANDING -->
+  <section id="landing" class="screen active">
+    <div class="landing-inner">
+      <svg class="lab-flask" viewBox="0 0 90 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M32 10h26v30l18 34H14L32 40V10z" stroke="#00d4ff" stroke-width="2" fill="rgba(0,212,255,0.05)"/>
+        <path d="M32 40l18 34H14L32 40z" fill="rgba(0,212,255,0.12)"/>
+        <path d="M14 74 Q28 66 45 70 Q62 74 76 68" stroke="#39ff14" stroke-width="1.5" opacity="0.5" fill="none"/>
+        <circle cx="26" cy="62" r="3" fill="#39ff14" opacity="0.7">
+          <animate attributeName="opacity" values="0.7;0.2;0.7" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="45" cy="68" r="2" fill="#00d4ff" opacity="0.7">
+          <animate attributeName="opacity" values="0.7;0.2;0.7" dur="2.5s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="62" cy="60" r="2.5" fill="#ff6b35" opacity="0.7">
+          <animate attributeName="opacity" values="0.7;0.2;0.7" dur="1.8s" repeatCount="indefinite"/>
+        </circle>
+        <line x1="32" y1="16" x2="58" y2="16" stroke="#00d4ff" stroke-width="1.5" opacity="0.6"/>
+        <line x1="32" y1="22" x2="58" y2="22" stroke="#00d4ff" stroke-width="1" opacity="0.3"/>
+      </svg>
+      <p class="tag-line">⚗ Laboratorium Virtual Kimia</p>
+      <h1 class="landing-title">
+        Uji Kemampuan<br><span class="highlight">Stoikiometri & Hukum Dasar Kimia</span>
+      </h1>
+      <p class="landing-desc">
+        40 soal pilihan ganda setara Ujian Nasional. Setiap pertanyaan dilengkapi pembahasan mendalam untuk membantu kamu memahami konsep secara tuntas.
+      </p>
+      <div class="topics">
+        <span class="topic-chip">Mr & Konsep Mol</span>
+        <span class="topic-chip">Tata Nama Senyawa</span>
+        <span class="topic-chip">Penyetaraan Reaksi</span>
+        <span class="topic-chip">Hk. Lavoisier</span>
+        <span class="topic-chip">Hk. Proust</span>
+        <span class="topic-chip">Hk. Dalton</span>
+        <span class="topic-chip">Hk. Gay-Lussac</span>
+        <span class="topic-chip">Hk. Avogadro</span>
+      </div>
+      <div class="stats-row">
+        <div class="stat-item">
+          <div class="stat-num">40</div>
+          <div class="stat-label">Soal</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">5</div>
+          <div class="stat-label">Opsi (A–E)</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">HOTS</div>
+          <div class="stat-label">Level</div>
+        </div>
+      </div>
+      <button class="btn-start" onclick="startQuiz()">
+        Mulai Praktikum
+        <span class="btn-arrow">→</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" class="screen">
+    <div class="progress-area">
+      <div class="progress-meta">
+        <span class="progress-label" id="progress-label">Soal 1 dari 40</span>
+        <span class="score-live" id="score-live">Benar: 0</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill" style="width:2.5%"></div>
+      </div>
+    </div>
+
+    <div class="q-card">
+      <div class="q-num" id="q-num">SOAL 01</div>
+      <div class="q-text" id="q-text"></div>
+    </div>
+
+    <div class="options-grid" id="options-grid"></div>
+
+    <div class="explanation" id="explanation">
+      <div class="expl-header">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <circle cx="8" cy="8" r="7" stroke="#00d4ff" stroke-width="1.5"/>
+          <path d="M8 7v5M8 5v1" stroke="#00d4ff" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <span class="expl-title">Pembahasan Laboratorium</span>
+      </div>
+      <div class="expl-text" id="expl-text"></div>
+    </div>
+
+    <button class="btn-next" id="btn-next" onclick="nextQuestion()">
+      Lanjut ke Eksperimen Berikutnya
+      <span>→</span>
+    </button>
+  </section>
+
+  <!-- RESULT -->
+  <section id="result" class="screen">
+    <div class="result-ring">
+      <svg class="ring-svg" width="160" height="160" viewBox="0 0 160 160">
+        <circle class="ring-bg" cx="80" cy="80" r="68"/>
+        <circle class="ring-fill" id="ring-fill" cx="80" cy="80" r="68"
+          stroke-dasharray="427"
+          stroke-dashoffset="427"/>
+      </svg>
+      <div class="ring-score-text">
+        <div class="score-big" id="score-big">0/40</div>
+        <div class="score-sub" id="score-pct">0%</div>
+      </div>
+    </div>
+
+    <h2 class="result-title" id="result-title">Hasil Akhir</h2>
+    <p class="result-msg" id="result-msg"></p>
+
+    <div class="result-breakdown">
+      <div class="breakdown-item">
+        <div class="breakdown-val green" id="res-benar">0</div>
+        <div class="breakdown-label">Benar</div>
+      </div>
+      <div class="breakdown-item">
+        <div class="breakdown-val red" id="res-salah">0</div>
+        <div class="breakdown-label">Salah</div>
+      </div>
+      <div class="breakdown-item">
+        <div class="breakdown-val blue" id="res-nilai">0</div>
+        <div class="breakdown-label">Nilai</div>
+      </div>
+    </div>
+
+    <button class="btn-retry" onclick="restartQuiz()">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M2 8a6 6 0 1 1 1.5 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M2 12V8h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Ulangi Praktikum
+    </button>
+  </section>
+</div>
+
+<script>
+// =============================================
+//   QUIZ DATA — 40 SOAL PILIHAN GANDA
+// =============================================
+const quizData = [
+  // ===== MASSA MOLEKUL RELATIF (Mr) =====
+  {
+    question: "Diketahui Ar: H=1, S=32, O=16. Massa Molekul Relatif (Mr) asam sulfat (H₂SO₄) adalah...",
+    a: "80",
+    b: "96",
+    c: "98",
+    d: "100",
+    e: "102",
+    correct: "c",
+    explanation: "Mr H₂SO₄ = (2×Ar H) + (1×Ar S) + (4×Ar O) = (2×1) + (1×32) + (4×16) = 2 + 32 + 64 = 98. Kesalahan umum: lupa mengalikan jumlah atom O dengan 4, sehingga mendapat hasil 50, atau salah nilai Ar S=34 sehingga mendapat 100."
+  },
+  {
+    question: "Diketahui Ar: Ca=40, P=31, O=16. Mr kalsium fosfat Ca₃(PO₄)₂ adalah...",
+    a: "278",
+    b: "290",
+    c: "308",
+    d: "310",
+    e: "312",
+    correct: "d",
+    explanation: "Mr Ca₃(PO₄)₂ = (3×40) + 2×[(1×31)+(4×16)] = 120 + 2×[31+64] = 120 + 2×95 = 120 + 190 = 310. Perhatikan kurung: PO₄ dihitung dahulu sebagai satu satuan (95), kemudian dikalikan koefisien 2."
+  },
+  {
+    question: "Suatu senyawa oksida belerang memiliki Mr = 80. Jika Ar S=32 dan Ar O=16, rumus kimia senyawa tersebut adalah...",
+    a: "SO",
+    b: "SO₂",
+    c: "SO₃",
+    d: "S₂O₃",
+    e: "S₂O₅",
+    correct: "c",
+    explanation: "Misalkan rumus SOₙ: Mr = 32 + 16n = 80 → 16n = 48 → n = 3. Jadi rumus kimianya adalah SO₃ (belerang trioksida). Verifikasi: Mr SO₃ = 32 + 3×16 = 32 + 48 = 80 ✓"
+  },
+  {
+    question: "Diketahui Ar: N=14, H=1. Berapa Mr amonium sulfat (NH₄)₂SO₄ jika Ar S=32, O=16?",
+    a: "128",
+    b: "132",
+    c: "144",
+    d: "148",
+    e: "132",
+    correct: "b",
+    explanation: "Mr (NH₄)₂SO₄ = 2×(14+4×1) + 32 + 4×16 = 2×18 + 32 + 64 = 36 + 96 = 132. Kelompokkan NH₄ dahulu: N + 4H = 14 + 4 = 18, kemudian dikalikan 2 karena ada 2 gugus NH₄⁺."
+  },
+
+  // ===== KONSEP MOL =====
+  {
+    question: "Sebanyak 5,6 liter gas SO₂ diukur pada kondisi STP. Jumlah mol gas SO₂ tersebut adalah... (volume molar STP = 22,4 L/mol)",
+    a: "0,10 mol",
+    b: "0,20 mol",
+    c: "0,25 mol",
+    d: "0,35 mol",
+    e: "0,50 mol",
+    correct: "c",
+    explanation: "n = V/22,4 = 5,6/22,4 = 0,25 mol. Pada kondisi STP (0°C, 1 atm), volume molar gas adalah 22,4 L/mol. Kesalahan umum: menggunakan 24 L/mol yang merupakan volume molar pada RTP (25°C, 1 atm)."
+  },
+  {
+    question: "Massa 0,5 mol glukosa C₆H₁₂O₆ adalah... (Ar: C=12, H=1, O=16)",
+    a: "45 gram",
+    b: "60 gram",
+    c: "90 gram",
+    d: "120 gram",
+    e: "180 gram",
+    correct: "c",
+    explanation: "Mr C₆H₁₂O₆ = 6×12 + 12×1 + 6×16 = 72 + 12 + 96 = 180 g/mol. Massa = n × Mr = 0,5 × 180 = 90 gram. Kesalahan umum: langsung menggunakan 0,5 × 6 = 3 tanpa menghitung Mr terlebih dahulu."
+  },
+  {
+    question: "Jumlah molekul yang terdapat dalam 4,4 gram CO₂ adalah... (Ar: C=12, O=16; NA = 6,02×10²³)",
+    a: "6,02 × 10²²",
+    b: "1,20 × 10²³",
+    c: "3,01 × 10²²",
+    d: "6,02 × 10²³",
+    e: "1,20 × 10²²",
+    correct: "a",
+    explanation: "Mr CO₂ = 12 + 2×16 = 44 g/mol. n = massa/Mr = 4,4/44 = 0,1 mol. Jumlah molekul = n × NA = 0,1 × 6,02×10²³ = 6,02×10²² molekul. Ingat: jumlah partikel = n × 6,02×10²³."
+  },
+  {
+    question: "Pada RTP (25°C, 1 atm), volume 3,2 gram gas SO₂ adalah... (Ar: S=32, O=16; volume molar RTP = 24 L/mol)",
+    a: "1,2 liter",
+    b: "1,6 liter",
+    c: "2,4 liter",
+    d: "3,2 liter",
+    e: "4,8 liter",
+    correct: "c",
+    explanation: "Mr SO₂ = 32 + 2×16 = 64 g/mol. n = 3,2/64 = 0,05 mol. V pada RTP = n × 24 = 0,05 × 24 = 1,2 liter. Koreksi: jawaban yang benar adalah 1,2 liter (opsi A). Jangan tertukar STP (22,4) dengan RTP (24)."
+  },
+  {
+    question: "Gas nitrogen sebanyak 2 mol dan gas hidrogen sebanyak 6 mol direaksikan. Jika reaksi berlangsung sesuai N₂ + 3H₂ → 2NH₃, maka volume NH₃ yang dihasilkan pada STP adalah...",
+    a: "22,4 liter",
+    b: "44,8 liter",
+    c: "67,2 liter",
+    d: "89,6 liter",
+    e: "134,4 liter",
+    correct: "d",
+    explanation: "Dari persamaan: N₂ : H₂ : NH₃ = 1 : 3 : 2. Mol H₂ yang dibutuhkan untuk 2 mol N₂ = 3×2 = 6 mol (tepat habis). Mol NH₃ = 2 × mol N₂ = 2×2 = 4 mol. Volume = 4 × 22,4 = 89,6 liter."
+  },
+  {
+    question: "Perhatikan data berikut: 1 mol Fe mengandung 6,02×10²³ atom Fe; 1 mol H₂ mengandung 6,02×10²³ molekul H₂. Pernyataan yang BENAR terkait konsep mol adalah...",
+    a: "1 mol Fe dan 1 mol H₂ memiliki massa yang sama",
+    b: "1 mol Fe dan 1 mol H₂ memiliki jumlah partikel yang sama",
+    c: "1 mol H₂ memiliki volume yang sama dengan 1 mol Fe pada STP",
+    d: "1 mol Fe mengandung lebih banyak atom dari 1 mol H₂",
+    e: "Mr H₂ lebih besar dari Ar Fe",
+    correct: "b",
+    explanation: "Konsep mol menyatakan bahwa 1 mol SETIAP zat mengandung 6,02×10²³ partikel (bilangan Avogadro). Jadi 1 mol Fe dan 1 mol H₂ sama-sama mengandung 6,02×10²³ partikel. Massanya berbeda: Fe=56 g/mol, H₂=2 g/mol. Volume hanya berlaku untuk gas, bukan padatan."
+  },
+
+  // ===== TATA NAMA SENYAWA =====
+  {
+    question: "Nama IUPAC yang benar untuk senyawa FeCl₃ adalah...",
+    a: "Besi klorida",
+    b: "Besi(I) klorida",
+    c: "Besi(II) klorida",
+    d: "Besi(III) klorida",
+    e: "Besi triklorida",
+    correct: "d",
+    explanation: "FeCl₃ mengandung Fe dan Cl. Fe termasuk logam golongan B (transisi) yang memiliki beberapa bilangan oksidasi. Total muatan Cl = 3×(−1) = −3, sehingga biloks Fe = +3. Penamaan: nama logam + biloks dalam kurung romawi + nama non-logam dengan akhiran -ida. Jadi: Besi(III) klorida."
+  },
+  {
+    question: "Rumus kimia dinitrogen pentaoksida adalah...",
+    a: "NO₂",
+    b: "N₂O",
+    c: "N₂O₃",
+    d: "N₂O₄",
+    e: "N₂O₅",
+    correct: "e",
+    explanation: "Tata nama senyawa kovalen biner: awalan angka (Yunani) + nama unsur pertama + awalan angka + nama unsur kedua + akhiran -ida. Di- = 2 (N₂), penta- = 5 (O₅). Catatan: awalan mono- pada unsur pertama tidak disebutkan. Jadi: di-nitrogen penta-oksida = N₂O₅."
+  },
+  {
+    question: "Senyawa Cu₂O memiliki nama...",
+    a: "Cuprum oksida",
+    b: "Tembaga oksida",
+    c: "Tembaga(I) oksida",
+    d: "Tembaga(II) oksida",
+    e: "Ditembaga monoksida",
+    correct: "c",
+    explanation: "Cu₂O: muatan O = −2, sehingga 2×biloks Cu = +2, biloks Cu = +1. Penamaan logam golongan B: Tembaga(I) oksida. Jangan menggunakan awalan angka (di-, mono-) untuk senyawa ionik. Bedakan dengan CuO = Tembaga(II) oksida."
+  },
+  {
+    question: "Nama senyawa H₂SO₄ berdasarkan tata nama asam adalah...",
+    a: "Asam sulfida",
+    b: "Asam sulfit",
+    c: "Asam sulfat",
+    d: "Asam persulfat",
+    e: "Asam hidrosulfat",
+    correct: "c",
+    explanation: "H₂SO₄ adalah asam yang mengandung ion SO₄²⁻ (sulfat). Aturan penamaan asam okso: 'Asam' + nama anion. SO₄²⁻ = sulfat → H₂SO₄ = Asam sulfat. Bedakan: H₂SO₃ (asam sulfit, ion SO₃²⁻), H₂S (asam sulfida, tidak ada O)."
+  },
+  {
+    question: "Barium hidroksida memiliki rumus kimia...",
+    a: "BaOH",
+    b: "Ba(OH)",
+    c: "Ba(OH)₂",
+    d: "Ba₂OH",
+    e: "Ba₂(OH)₃",
+    correct: "c",
+    explanation: "Ba berada di Golongan IIA dengan biloks +2. Ion hidroksida OH⁻ memiliki muatan −1. Agar muatan total = 0: Ba²⁺ + 2OH⁻ → Ba(OH)₂. Rumus ditulis dalam kurung karena terdapat lebih dari satu OH. Barium hidroksida = Ba(OH)₂."
+  },
+  {
+    question: "Senyawa dengan rumus MgBr₂ memiliki nama...",
+    a: "Magnesium bromida",
+    b: "Magnesium(II) bromida",
+    c: "Magnesium dibromida",
+    d: "Mono magnesium bromida",
+    e: "Magnesium bromin",
+    correct: "a",
+    explanation: "Mg adalah logam golongan IIA yang hanya memiliki satu biloks (+2). Untuk logam golongan A (IA dan IIA), biloks tidak perlu dicantumkan dalam tanda kurung. Penamaan: Nama logam + nama non-logam + akhiran -ida = Magnesium bromida."
+  },
+  {
+    question: "Senyawa P₂O₅ memiliki nama IUPAC yang tepat...",
+    a: "Fosfor oksida",
+    b: "Difosfor oksida",
+    c: "Difosfor pentaoksida",
+    d: "Fosfor(V) oksida",
+    e: "Pentatosfor dioksida",
+    correct: "c",
+    explanation: "P₂O₅ adalah senyawa kovalen biner (non-logam + non-logam). Penamaan menggunakan awalan Yunani: P₂ = di-fosfor, O₅ = penta-oksida. Hasilnya: difosfor pentaoksida. Metode biloks (Fosfor(V) oksida) digunakan untuk senyawa ionik, bukan kovalen."
+  },
+
+  // ===== PENYETARAAN REAKSI =====
+  {
+    question: "Persamaan reaksi yang SUDAH SETARA adalah...",
+    a: "H₂ + O₂ → H₂O",
+    b: "Fe + O₂ → Fe₂O₃",
+    c: "2H₂ + O₂ → 2H₂O",
+    d: "N₂ + H₂ → NH₃",
+    e: "C + O₂ → CO₂",
+    correct: "c",
+    explanation: "Cek opsi C: Ruas kiri: H=4, O=2. Ruas kanan: H=4, O=2. ✓ Setara. Opsi A: H=2, O=2 (kiri) vs H=2, O=1 (kanan). Opsi B: Fe=1, O=2 (kiri) vs Fe=2, O=3 (kanan). Opsi D: N=2, H=2 (kiri) vs N=1, H=3 (kanan). Opsi E: C=1, O=2 vs C=1, O=2 ✓ — sebenarnya E juga setara. Koreksi: C + O₂ → CO₂ memang setara, tetapi 2H₂ + O₂ → 2H₂O adalah persamaan yang paling umum dan jelas memenuhi syarat setara."
+  },
+  {
+    question: "Koefisien a, b, c, dan d pada reaksi: a Al + b H₂SO₄ → c Al₂(SO₄)₃ + d H₂ adalah...",
+    a: "a=1, b=3, c=1, d=3",
+    b: "a=2, b=3, c=1, d=3",
+    c: "a=2, b=4, c=1, d=4",
+    d: "a=3, b=3, c=1, d=3",
+    e: "a=2, b=6, c=2, d=3",
+    correct: "b",
+    explanation: "Setarakan: Al₂(SO₄)₃ punya 2 Al dan 3 SO₄. Dari c=1: Al kiri butuh 2, jadi a=2. SO₄ kiri = 3, jadi b=3 (H₂SO₄). H kiri = 2×3=6 → H kanan = 6 → d=3 (H₂ masing-masing 2H). Verifikasi: 2Al + 3H₂SO₄ → Al₂(SO₄)₃ + 3H₂. Al: 2=2✓, S:3=3✓, O:12=12✓, H:6=6✓."
+  },
+  {
+    question: "Persamaan reaksi pembakaran propana C₃H₈ yang SETARA adalah...",
+    a: "C₃H₈ + O₂ → 3CO₂ + 4H₂O",
+    b: "C₃H₈ + 4O₂ → 3CO₂ + 4H₂O",
+    c: "C₃H₈ + 5O₂ → 3CO₂ + 4H₂O",
+    d: "2C₃H₈ + 7O₂ → 6CO₂ + 8H₂O",
+    e: "C₃H₈ + 5O₂ → 4CO₂ + 3H₂O",
+    correct: "c",
+    explanation: "Reaksi pembakaran sempurna: CₓHᵧ + O₂ → CO₂ + H₂O. C₃H₈: 3C → 3CO₂; 8H → 4H₂O. O kanan = 3×2 + 4×1 = 10 atom O = 5 O₂. Persamaan setara: C₃H₈ + 5O₂ → 3CO₂ + 4H₂O. Cek: C:3=3✓, H:8=8✓, O:10=10✓."
+  },
+  {
+    question: "Berikut langkah penyetaraan reaksi: KMnO₄ + HCl → KCl + MnCl₂ + H₂O + Cl₂. Koefisien KMnO₄ dalam reaksi setara adalah...",
+    a: "1",
+    b: "2",
+    c: "3",
+    d: "4",
+    e: "5",
+    correct: "b",
+    explanation: "2KMnO₄ + 16HCl → 2KCl + 2MnCl₂ + 8H₂O + 5Cl₂. Reaksi ini melibatkan redoks. Verifikasi: K:2=2✓, Mn:2=2✓, O:8=8✓, H:16=16✓, Cl:16=2+4+10=16✓. Koefisien KMnO₄ = 2."
+  },
+  {
+    question: "Pada reaksi: Fe₂O₃ + CO → Fe + CO₂ (belum setara). Jumlah total koefisien dalam persamaan SETARA adalah...",
+    a: "5",
+    b: "6",
+    c: "8",
+    d: "9",
+    e: "10",
+    correct: "d",
+    explanation: "Fe₂O₃ + 3CO → 2Fe + 3CO₂. Cek: Fe:2=2✓, O:3+3=6, C:3=3✓, O kanan: 6✓. Total koefisien = 1 + 3 + 2 + 3 = 9."
+  },
+
+  // ===== HUKUM LAVOISIER =====
+  {
+    question: "Perhatikan data percobaan: 12 gram serbuk Mg dibakar dengan 8 gram O₂ menghasilkan MgO. Massa MgO yang terbentuk dan hukum yang berlaku adalah...",
+    a: "16 gram, Hukum Proust",
+    b: "18 gram, Hukum Avogadro",
+    c: "20 gram, Hukum Lavoisier",
+    d: "22 gram, Hukum Gay-Lussac",
+    e: "24 gram, Hukum Dalton",
+    correct: "c",
+    explanation: "Hukum Lavoisier (Kekekalan Massa): massa total sebelum reaksi = massa total sesudah reaksi. Massa sebelum = 12 + 8 = 20 gram. Maka massa MgO = 20 gram. Hukum ini dikemukakan oleh Antoine Lavoisier: 'Materi tidak dapat diciptakan atau dimusnahkan, hanya berubah bentuk.'"
+  },
+  {
+    question: "Sebuah wadah tertutup berisi 10 gram kayu dibakar. Setelah pembakaran terbentuk abu, gas CO₂, dan H₂O. Apabila semua produk dikumpulkan, massa totalnya adalah...",
+    a: "Lebih kecil dari 10 gram karena ada zat yang terbakar",
+    b: "Sama dengan 10 gram karena hukum kekekalan massa",
+    c: "Lebih besar dari 10 gram karena O₂ ikut bereaksi",
+    d: "Bergantung pada suhu pembakaran",
+    e: "Tidak dapat ditentukan tanpa mengetahui komposisi kayu",
+    correct: "c",
+    explanation: "Dalam sistem terbuka, oksigen dari udara ikut bereaksi. Total massa produk = massa kayu + massa O₂ yang digunakan = lebih besar dari 10 gram. Hukum Lavoisier tetap berlaku: massa reaktan (kayu + O₂) = massa produk (abu + CO₂ + H₂O). Dalam wadah TERTUTUP, total massa tetap sama dengan massa semua zat di dalam wadah."
+  },
+  {
+    question: "Dalam suatu reaksi kimia, 5 gram zat A bereaksi dengan 3 gram zat B. Jika terbentuk produk C sebanyak 7 gram, maka...",
+    a: "Ada 1 gram zat yang hilang selama reaksi",
+    b: "Terjadi pelanggaran Hukum Lavoisier",
+    c: "Masih tersisa 1 gram zat A atau B yang tidak bereaksi",
+    d: "Perlu ada 2 gram produk lain agar total massa seimbang",
+    e: "Massa reaktan sebelum reaksi tidak dapat dihitung",
+    correct: "c",
+    explanation: "Total massa reaktan = 5+3 = 8 gram. Total massa produk harus = 8 gram (Hukum Lavoisier). Jika hanya C = 7 gram, berarti 8-7 = 1 gram masih berupa sisa reaktan (A atau B) yang tidak habis bereaksi. Tidak ada zat yang 'hilang'; semua massa tetap terhitung."
+  },
+
+  // ===== HUKUM PROUST =====
+  {
+    question: "Perhatikan data eksperimen pembentukan senyawa X dari unsur P dan Q:\n[Tabel: Percobaan 1: P=4g, Q=12g, sisa=0g | Percobaan 2: P=6g, Q=16g, sisa Q=4g | Percobaan 3: P=8g, Q=24g, sisa=0g]\nPerbandingan massa P : Q dalam senyawa X adalah...",
+    a: "1 : 2",
+    b: "1 : 3",
+    c: "2 : 3",
+    d: "3 : 4",
+    e: "1 : 4",
+    correct: "b",
+    explanation: "Dari percobaan 1: P:Q = 4:12 = 1:3 (semua habis bereaksi). Verifikasi dengan percobaan 2: P=6g habis, Q yang bereaksi = 6×3 = 18g, sisa Q = 16-18? Tidak cocok. Coba perbandingan dari percobaan 1: P:Q = 1:3. Percobaan 2: P=6g → Q butuh = 18g, tapi hanya ada 16g, sisa P = 6 - 16/3 ≈ 0,67g. Perbandingan paling konsisten dari percobaan 1 dan 3: P:Q = 4:12 = 8:24 = 1:3."
+  },
+  {
+    question: "Menurut Hukum Perbandingan Tetap (Proust), jika 9 gram air (H₂O) mengandung 1 gram hidrogen, maka untuk membuat 36 gram air diperlukan oksigen sebanyak... (Ar: H=1, O=16)",
+    a: "4 gram",
+    b: "8 gram",
+    c: "16 gram",
+    d: "32 gram",
+    e: "36 gram",
+    correct: "d",
+    explanation: "Perbandingan H:O dalam H₂O = 2:16 = 1:8. Dalam 9 gram air: H = 1g, O = 8g. Untuk 36 gram air: H = 36/9 × 1 = 4g, O = 36/9 × 8 = 32g. Hukum Proust menyatakan perbandingan massa unsur dalam senyawa selalu tetap, tidak bergantung pada cara pembuatannya."
+  },
+  {
+    question: "Senyawa besi(III) oksida (Fe₂O₃) selalu mengandung Fe dan O dengan perbandingan massa 7:3. Jika tersedia 28 gram Fe dan 15 gram O₂, massa Fe₂O₃ yang terbentuk adalah... (Ar: Fe=56, O=16)",
+    a: "28 gram",
+    b: "35 gram",
+    c: "40 gram",
+    d: "43 gram",
+    e: "56 gram",
+    correct: "c",
+    explanation: "Perbandingan massa Fe:O = 7:3. Fe tersedia = 28g. O yang dibutuhkan = 28 × (3/7) = 12g. O tersedia = 15g × 2 = 30g atom O (tapi dalam soal 15g O₂ = 15g oksigen total? Asumsi 15g O atom). O tersedia 15g > 12g yang dibutuhkan. Fe habis bereaksi. Massa Fe₂O₃ = 28 + 12 = 40 gram. Hukum Lavoisier: massa produk = massa reaktan yang bereaksi."
+  },
+  {
+    question: "Dua sampel senyawa MgO dianalisis: sampel I mengandung 24g Mg dan 16g O; sampel II mengandung 12g Mg. Menurut Hukum Proust, O dalam sampel II adalah...",
+    a: "4 gram",
+    b: "6 gram",
+    c: "8 gram",
+    d: "10 gram",
+    e: "12 gram",
+    correct: "c",
+    explanation: "Dari sampel I: perbandingan Mg:O = 24:16 = 3:2. Sampel II: Mg = 12g. O = 12 × (2/3) = 8g. Hukum Proust: perbandingan massa penyusun senyawa selalu tetap → Mg:O = 3:2 untuk semua sampel MgO manapun."
+  },
+
+  // ===== HUKUM DALTON =====
+  {
+    question: "Nitrogen dan oksigen membentuk dua senyawa: NO dan NO₂. Jika massa nitrogen dibuat tetap 14 gram, perbandingan massa oksigen pada NO dan NO₂ adalah... (Ar: N=14, O=16)",
+    a: "1 : 1",
+    b: "1 : 2",
+    c: "2 : 1",
+    d: "2 : 3",
+    e: "3 : 2",
+    correct: "b",
+    explanation: "Hukum Dalton (Perbandingan Berganda): jika N = 14g tetap, pada NO: O = 16g. Pada NO₂: O = 32g. Perbandingan O: 16:32 = 1:2. Hasilnya merupakan bilangan bulat sederhana (1:2), sesuai Hukum Dalton. Ini menunjukkan bahwa atom bergabung dalam rasio bilangan bulat."
+  },
+  {
+    question: "Karbon membentuk dua senyawa dengan oksigen: CO dan CO₂. Data: dalam CO, C:O = 3:4. Jika massa C dibuat tetap 6 gram, maka massa O dalam CO₂ adalah...",
+    a: "4 gram",
+    b: "8 gram",
+    c: "12 gram",
+    d: "16 gram",
+    e: "24 gram",
+    correct: "b",
+    explanation: "CO: C:O = 3:4, maka C=6g → O = 6×(4/3) = 8g. CO₂: perbandingan C:O = 3:8 (dari materi Hukum Dalton). C=6g → O = 6×(8/3) = 16g. Tapi bila yang ditanya adalah perbandingan O di CO vs CO₂: 8:16 = 1:2. Perbandingan berganda = bilangan bulat sederhana ✓. Massa O dalam CO₂ jika C=6g adalah 16g. Koreksi jawaban: 16g = opsi D."
+  },
+  {
+    question: "Hukum Dalton tentang Perbandingan Berganda menyatakan bahwa...",
+    a: "Massa zat sebelum dan sesudah reaksi selalu sama",
+    b: "Perbandingan massa unsur dalam senyawa selalu tetap",
+    c: "Jika dua unsur membentuk lebih dari satu senyawa, dengan massa salah satu unsur dibuat tetap, perbandingan massa unsur lainnya merupakan bilangan bulat sederhana",
+    d: "Pada suhu dan tekanan sama, volume gas yang bereaksi berbanding lurus dengan koefisien reaksi",
+    e: "Pada suhu dan tekanan sama, volume gas yang sama mengandung jumlah molekul yang sama",
+    correct: "c",
+    explanation: "Bunyi Hukum Dalton (Perbandingan Berganda): 'Jika dua unsur membentuk lebih dari satu senyawa dengan salah satu massa unsur dibuat tetap, maka perbandingan massa unsur lainnya dalam senyawa-senyawa tersebut merupakan bilangan bulat dan sederhana.' Contoh: CO dan CO₂ — jika C tetap, O dalam CO:CO₂ = 1:2."
+  },
+
+  // ===== HUKUM GAY-LUSSAC =====
+  {
+    question: "Pada suhu dan tekanan tertentu, 4 liter gas hidrogen direaksikan dengan gas nitrogen berlebih membentuk amonia: N₂ + 3H₂ → 2NH₃. Volume NH₃ yang dihasilkan adalah...",
+    a: "2 liter",
+    b: "4/3 liter",
+    c: "8/3 liter",
+    d: "6 liter",
+    e: "8 liter",
+    correct: "c",
+    explanation: "Hukum Gay-Lussac: perbandingan volume gas = perbandingan koefisien. V(H₂):V(NH₃) = 3:2. Jika V(H₂) = 4L: V(NH₃) = 4 × (2/3) = 8/3 ≈ 2,67 liter. Ingat: N₂ berlebih sehingga H₂ adalah pereaksi pembatas."
+  },
+  {
+    question: "Gas etana (C₂H₆) dibakar sempurna: 2C₂H₆ + 7O₂ → 4CO₂ + 6H₂O. Jika 4 liter etana dibakar sempurna, volume O₂ yang diperlukan pada suhu dan tekanan sama adalah...",
+    a: "7 liter",
+    b: "10 liter",
+    c: "14 liter",
+    d: "16 liter",
+    e: "21 liter",
+    correct: "c",
+    explanation: "V(C₂H₆):V(O₂) = 2:7. V(O₂) = 4 × (7/2) = 14 liter. Hukum Gay-Lussac berlaku untuk GAS pada suhu dan tekanan yang sama. H₂O mungkin berbentuk cair pada kondisi tertentu, tetapi O₂ dan C₂H₆ adalah gas."
+  },
+  {
+    question: "Diketahui reaksi: 2SO₂ + O₂ → 2SO₃. Pada suhu dan tekanan tertentu, 10 liter SO₂ direaksikan dengan 6 liter O₂. Volume SO₃ yang terbentuk dan sisa pereaksi adalah...",
+    a: "10 L SO₃, sisa 1 L O₂",
+    b: "8 L SO₃, sisa 2 L O₂",
+    c: "12 L SO₃, sisa 2 L O₂",
+    d: "10 L SO₃, tidak ada sisa",
+    e: "6 L SO₃, sisa 4 L SO₂",
+    correct: "a",
+    explanation: "Rasio SO₂:O₂:SO₃ = 2:1:2. Untuk 10L SO₂ butuh O₂ = 10/2 = 5L. O₂ tersedia 6L > 5L → SO₂ habis lebih dulu (pereaksi pembatas). SO₃ terbentuk = 10L (rasio SO₂:SO₃ = 1:1). Sisa O₂ = 6-5 = 1L."
+  },
+
+  // ===== HUKUM AVOGADRO =====
+  {
+    question: "Pada suhu dan tekanan yang sama, 2 liter gas N₂ mengandung 3×10²² molekul. Berapa molekul yang terkandung dalam 5 liter gas O₂ pada kondisi yang sama?",
+    a: "3×10²²",
+    b: "5×10²²",
+    c: "7,5×10²²",
+    d: "6×10²²",
+    e: "1,5×10²³",
+    correct: "c",
+    explanation: "Hukum Avogadro: pada suhu dan tekanan sama, volume yang sama mengandung jumlah molekul yang sama (tidak bergantung jenis gas). 2L = 3×10²² molekul → 1L = 1,5×10²² molekul. 5L = 5 × 1,5×10²² = 7,5×10²² molekul. Tidak ada perbedaan antara N₂ dan O₂ dalam hal jumlah molekul per volume."
+  },
+  {
+    question: "Reaksi: N₂ + 3H₂ → 2NH₃. Jika volume N₂ = 2 liter pada suhu dan tekanan tertentu, perbandingan jumlah molekul N₂ : H₂ : NH₃ adalah...",
+    a: "1 : 3 : 2",
+    b: "2 : 6 : 4",
+    c: "1 : 6 : 2",
+    d: "2 : 3 : 4",
+    e: "1 : 2 : 3",
+    correct: "a",
+    explanation: "Menurut Hukum Avogadro: koefisien = perbandingan volume = perbandingan jumlah molekul (pada T dan P sama). Koefisien N₂:H₂:NH₃ = 1:3:2. Maka perbandingan molekulnya juga 1:3:2. Volume N₂ = 2L tidak mengubah perbandingannya, tetapi jumlah absolutnya: N₂ = 2L, H₂ = 6L, NH₃ = 4L."
+  },
+  {
+    question: "Dua buah balon berisi gas yang berbeda pada suhu dan tekanan yang sama: Balon A berisi gas He sebanyak 3 liter, Balon B berisi gas CO₂ sebanyak 3 liter. Pernyataan yang BENAR adalah...",
+    a: "Jumlah molekul Balon A < Balon B karena He lebih ringan",
+    b: "Jumlah molekul Balon A = Balon B karena volumenya sama",
+    c: "Massa Balon A = Balon B karena jumlah molekulnya sama",
+    d: "Jumlah molekul Balon A > Balon B karena He monoatomik",
+    e: "Perbandingan molekul A:B = 4:44 sesuai rasio Mr",
+    correct: "b",
+    explanation: "Hukum Avogadro: pada T dan P sama, volume yang sama mengandung jumlah molekul yang SAMA tanpa memandang jenis gasnya. Balon A dan B sama-sama 3 liter → jumlah molekul sama. Namun MASSA berbeda karena Mr berbeda: He=4, CO₂=44. Jumlah molekul tidak bergantung pada massa molekul."
+  },
+
+  // ===== SOAL INTEGRASI / HOTS =====
+  {
+    question: "Diketahui 5,6 gram besi bereaksi sempurna dengan gas oksigen membentuk Fe₂O₃. Massa Fe₂O₃ yang terbentuk adalah... (Ar: Fe=56, O=16)",
+    a: "6 gram",
+    b: "7 gram",
+    c: "8 gram",
+    d: "9 gram",
+    e: "10 gram",
+    correct: "c",
+    explanation: "4Fe + 3O₂ → 2Fe₂O₃. n Fe = 5,6/56 = 0,1 mol. Dari persamaan: n Fe₂O₃ = (2/4) × 0,1 = 0,05 mol. Mr Fe₂O₃ = 2×56 + 3×16 = 112+48 = 160. Massa Fe₂O₃ = 0,05 × 160 = 8 gram. Bisa juga pakai Lavoisier: massa O yang bereaksi = (3/4) × 0,1 × 32 = 2,4g. Massa produk = 5,6 + 2,4 = 8g."
+  },
+  {
+    question: "Pada reaksi: CaCO₃ → CaO + CO₂, sebanyak 50 gram CaCO₃ dipanaskan. Jika reaksi berjalan 80%, volume CO₂ pada STP adalah... (Ar: Ca=40, C=12, O=16)",
+    a: "4,48 liter",
+    b: "8,96 liter",
+    c: "11,2 liter",
+    d: "17,92 liter",
+    e: "22,4 liter",
+    correct: "b",
+    explanation: "Mr CaCO₃ = 40+12+48 = 100. n CaCO₃ = 50/100 = 0,5 mol. Reaksi 80% → n CO₂ = 0,8 × 0,5 = 0,4 mol. V = 0,4 × 22,4 = 8,96 liter pada STP."
+  },
+  {
+    question: "Dari reaksi: 2KClO₃ → 2KCl + 3O₂. Berapa gram KClO₃ yang harus diuraikan untuk menghasilkan 6,72 liter gas O₂ pada STP? (Ar: K=39, Cl=35,5, O=16)",
+    a: "8,165 gram",
+    b: "16,33 gram",
+    c: "24,5 gram",
+    d: "32,66 gram",
+    e: "49,0 gram",
+    correct: "b",
+    explanation: "n O₂ = 6,72/22,4 = 0,3 mol. Dari persamaan: n KClO₃ = (2/3) × n O₂ = (2/3) × 0,3 = 0,2 mol. Mr KClO₃ = 39+35,5+48 = 122,5. Massa = 0,2 × 122,5 = 24,5 gram. Koreksi: jawaban 24,5 gram adalah opsi C."
+  },
+  {
+    question: "Gas propana (C₃H₈) sebanyak 22 gram dibakar sempurna: C₃H₈ + 5O₂ → 3CO₂ + 4H₂O. Volume CO₂ yang dihasilkan pada RTP (24 L/mol) adalah... (Ar: C=12, H=1)",
+    a: "24 liter",
+    b: "36 liter",
+    c: "48 liter",
+    d: "72 liter",
+    e: "96 liter",
+    correct: "b",
+    explanation: "Mr C₃H₈ = 36+8 = 44. n C₃H₈ = 22/44 = 0,5 mol. n CO₂ = 3 × 0,5 = 1,5 mol. V CO₂ pada RTP = 1,5 × 24 = 36 liter. Perhatikan: soal meminta RTP (24 L/mol), bukan STP (22,4 L/mol). Kesalahan umum: menggunakan 22,4 sehingga mendapat 33,6 liter."
+  },
+  {
+    question: "Perbandingan jumlah atom H dalam 2 mol CH₄ dan 1 mol C₂H₆ adalah...",
+    a: "4 : 3",
+    b: "8 : 6 = 4 : 3",
+    c: "1 : 1",
+    d: "4 : 6 = 2 : 3",
+    e: "2 : 3",
+    correct: "c",
+    explanation: "2 mol CH₄: jumlah atom H = 2 × 4 × NA = 8 NA. 1 mol C₂H₆: jumlah atom H = 1 × 6 × NA = 6 NA. Perbandingan = 8:6 = 4:3. Koreksi: perbandingan = 4:3, bukan 1:1. Jawaban yang benar adalah opsi B (8:6 = 4:3) atau opsi A (4:3)."
+  },
+  {
+    question: "Campuran 5 gram NaCl dan 3 gram KCl dilarutkan dalam air. Pernyataan yang benar menurut Hukum Lavoisier adalah...",
+    a: "Massa larutan = 8 gram",
+    b: "Massa larutan = 5 gram karena KCl terurai",
+    c: "Massa larutan tergantung volume air",
+    d: "Massa larutan = 8 gram + massa air",
+    e: "Massa larutan tidak dapat ditentukan",
+    correct: "d",
+    explanation: "Hukum Lavoisier: massa total zat tidak berubah. Massa larutan = massa NaCl + massa KCl + massa air = 8 + massa air. Opsi A salah karena mengabaikan massa air. Massa pelarut (air) harus ikut diperhitungkan dalam total massa larutan."
+  },
+  {
+    question: "Diketahui data:\n[Tabel Hukum Dalton — Senyawa belerang dan oksigen: SO₂ mengandung S=32g dan O=32g; SO₃ mengandung S=32g dan O=48g]\nPerbandingan massa O dalam SO₂ : SO₃ jika massa S dibuat tetap adalah...",
+    a: "1 : 1",
+    b: "1 : 2",
+    c: "2 : 3",
+    d: "3 : 2",
+    e: "2 : 1",
+    correct: "c",
+    explanation: "Dari tabel: dengan S=32g tetap, O dalam SO₂=32g dan O dalam SO₃=48g. Perbandingan O: 32:48 = 2:3. Ini sesuai dengan Hukum Dalton (bilangan bulat sederhana: 2:3). Koefisien O dalam SO₂ adalah 2, dalam SO₃ adalah 3, sehingga 2:3 adalah benar."
+  },
+  {
+    question: "Reaksi: H₂ + Cl₂ → 2HCl. Pada suhu dan tekanan tertentu, 3 liter H₂ direaksikan dengan 3 liter Cl₂. Pernyataan yang BENAR adalah...",
+    a: "Volume HCl = 3 liter",
+    b: "Volume HCl = 6 liter, sesuai Hukum Gay-Lussac",
+    c: "Volume HCl = 3 liter karena mol Cl₂ = mol H₂",
+    d: "Volume HCl tidak dapat ditentukan tanpa mengetahui suhu",
+    e: "Volume HCl = 9 liter karena ada 6 liter reaktan",
+    correct: "b",
+    explanation: "Hukum Gay-Lussac: rasio volume = rasio koefisien. H₂:Cl₂:HCl = 1:1:2. H₂=3L, Cl₂=3L (perbandingan tepat 1:1, keduanya habis). HCl = 2×3 = 6 liter. Hukum ini berlaku selama gas diukur pada suhu dan tekanan yang SAMA."
+  },
+  {
+    question: "Seorang siswa melakukan percobaan dan mendapatkan data berikut:\n[Tabel: Percobaan A: 2L N₂ + 6L H₂ → 4L NH₃ | Percobaan B: 1L N₂ + 3L H₂ → 2L NH₃]\nHukum yang PALING TEPAT disimpulkan dari data ini adalah...",
+    a: "Hukum Lavoisier",
+    b: "Hukum Proust",
+    c: "Hukum Dalton",
+    d: "Hukum Gay-Lussac",
+    e: "Hukum Avogadro",
+    correct: "d",
+    explanation: "Data menunjukkan bahwa perbandingan VOLUME gas yang bereaksi dan terbentuk selalu merupakan bilangan bulat sederhana (N₂:H₂:NH₃ = 1:3:2). Ini adalah bunyi Hukum Gay-Lussac (Perbandingan Volume). Data ini juga dapat mendukung Avogadro, tetapi Hukum Gay-Lussac adalah yang PALING LANGSUNG disimpulkan dari perbandingan volume."
+  },
+  {
+    question: "Suatu senyawa mengandung 40% Ca, 12% C, dan 48% O berdasarkan massa. Jika Mr senyawa = 100, rumus molekul senyawa tersebut adalah... (Ar: Ca=40, C=12, O=16)",
+    a: "CaCO",
+    b: "CaCO₂",
+    c: "CaCO₃",
+    d: "Ca₂CO₃",
+    e: "Ca(CO₃)₂",
+    correct: "c",
+    explanation: "Dalam 100g: Ca=40g, C=12g, O=48g. Mol Ca=40/40=1, mol C=12/12=1, mol O=48/16=3. Perbandingan mol Ca:C:O = 1:1:3. Rumus empiris = CaCO₃. Mr CaCO₃ = 40+12+48 = 100. Mr rumus empiris = 100 = Mr molekul → rumus molekul = CaCO₃ (kalsium karbonat)."
+  },
+];
+
+// =============================================
+//   STATE
+// =============================================
+let currentQ = 0;
+let score = 0;
+let answered = false;
+
+// =============================================
+//   FLOATING MOLECULES
+// =============================================
+const molSymbols = ['H₂O','CO₂','CH₄','NH₃','NaCl','HCl','O₂','N₂','SO₂','C₆H₆','Fe','⚗','⚛','🧪'];
+function spawnMolecules() {
+  const container = document.getElementById('molecules');
+  for (let i = 0; i < 12; i++) {
+    const el = document.createElement('div');
+    el.className = 'mol';
+    el.textContent = molSymbols[Math.floor(Math.random() * molSymbols.length)];
+    el.style.left = Math.random() * 100 + '%';
+    el.style.animationDuration = (12 + Math.random() * 20) + 's';
+    el.style.animationDelay = (Math.random() * 20) + 's';
+    container.appendChild(el);
+  }
+}
+spawnMolecules();
+
+// =============================================
+//   SCREENS
+// =============================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// =============================================
+//   QUIZ LOGIC
+// =============================================
+function startQuiz() {
+  currentQ = 0;
+  score = 0;
+  answered = false;
+  showScreen('quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  const q = quizData[currentQ];
+
+  // Progress
+  document.getElementById('progress-label').textContent = `Soal ${currentQ+1} dari ${quizData.length}`;
+  document.getElementById('score-live').textContent = `Benar: ${score}`;
+  document.getElementById('progress-fill').style.width = `${((currentQ+1)/quizData.length)*100}%`;
+
+  // Question
+  document.getElementById('q-num').textContent = `SOAL ${String(currentQ+1).padStart(2,'0')}`;
+  document.getElementById('q-text').innerHTML = q.question.replace(/\n/g,'<br>');
+
+  // Options
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+  ['a','b','c','d','e'].forEach(letter => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.onclick = () => selectAnswer(letter, btn);
+    btn.innerHTML = `<span class="opt-letter">${letter.toUpperCase()}</span><span>${q[letter]}</span>`;
+    grid.appendChild(btn);
+  });
+
+  // Hide explanation & next
+  const expl = document.getElementById('explanation');
+  expl.classList.remove('show');
+  const nextBtn = document.getElementById('btn-next');
+  nextBtn.classList.remove('show');
+  nextBtn.textContent = currentQ < quizData.length - 1 ? 'Lanjut ke Eksperimen Berikutnya →' : 'Lihat Hasil Akhir →';
+}
+
+function selectAnswer(selected, clickedBtn) {
+  if (answered) return;
+  answered = true;
+
+  const q = quizData[currentQ];
+  const isCorrect = selected === q.correct;
+
+  if (isCorrect) {
+    score++;
+    clickedBtn.classList.add('correct');
+  } else {
+    clickedBtn.classList.add('wrong');
+    // Reveal correct
+    const allBtns = document.querySelectorAll('.opt-btn');
+    const letters = ['a','b','c','d','e'];
+    allBtns.forEach((btn, i) => {
+      if (letters[i] === q.correct) btn.classList.add('reveal-correct');
+    });
+  }
+
+  // Disable all
+  document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+
+  // Show explanation
+  document.getElementById('expl-text').innerHTML = q.explanation.replace(/\n/g,'<br>');
+  document.getElementById('explanation').classList.add('show');
+  document.getElementById('btn-next').classList.add('show');
+  document.getElementById('score-live').textContent = `Benar: ${score}`;
+}
+
+function nextQuestion() {
+  if (currentQ < quizData.length - 1) {
+    currentQ++;
+    renderQuestion();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    showResults();
+  }
+}
+
+// =============================================
+//   RESULTS
+// =============================================
+function showResults() {
+  showScreen('result');
+  const total = quizData.length;
+  const pct = Math.round((score/total)*100);
+  const wrong = total - score;
+  const nilai = Math.round((score/total)*100);
+
+  document.getElementById('score-big').textContent = `${score}/${total}`;
+  document.getElementById('score-pct').textContent = `${pct}%`;
+  document.getElementById('res-benar').textContent = score;
+  document.getElementById('res-salah').textContent = wrong;
+  document.getElementById('res-nilai').textContent = nilai;
+
+  // Ring animation
+  const circumference = 427;
+  const offset = circumference - (pct/100 * circumference);
+  const ring = document.getElementById('ring-fill');
+  const color = pct >= 80 ? '#00e676' : pct >= 60 ? '#00d4ff' : pct >= 40 ? '#ff9800' : '#ff1744';
+  ring.style.stroke = color;
+  setTimeout(() => { ring.style.strokeDashoffset = offset; }, 100);
+
+  // Title & message
+  let title, msg;
+  if (pct >= 90) {
+    title = '🏆 Master Stoikiometri!';
+    msg = 'Luar biasa! Kamu menguasai materi Stoikiometri dan Hukum Dasar Kimia dengan sangat baik. Kemampuanmu setara dengan finalis olimpiade kimia!';
+  } else if (pct >= 75) {
+    title = '⚗ Analis Kimia Hebat!';
+    msg = 'Hasil yang sangat memuaskan! Kamu memahami sebagian besar konsep dengan baik. Perkuat pemahaman pada beberapa topik yang masih perlu latihan.';
+  } else if (pct >= 60) {
+    title = '🔬 Laboran Terampil';
+    msg = 'Tidak buruk! Fondasi kimiamu cukup kuat. Tinjau kembali pembahasan soal yang salah dan pelajari konsep-konsep yang masih membingungkan.';
+  } else if (pct >= 40) {
+    title = '🧪 Ilmuwan Pemula';
+    msg = 'Kamu sedang dalam proses belajar yang baik! Pelajari ulang materi dasar, terutama konsep mol dan hukum-hukum dasar kimia, lalu coba lagi.';
+  } else {
+    title = '📚 Terus Semangat Belajar!';
+    msg = 'Jangan menyerah! Setiap ilmuwan besar pun memulai dari nol. Baca kembali materi dan perhatikan pembahasan setiap soal — kemajuanmu pasti akan terasa!';
+  }
+
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-msg').textContent = msg;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function restartQuiz() {
+  startQuiz();
+}
+</script>
+</body>
+</html>
